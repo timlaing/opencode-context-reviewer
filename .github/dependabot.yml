@@ -17,3 +17,5 @@ updates:
     groups:
       development-dependencies:
         dependency-type: development
+      opencode-packages:
+        patterns: ["@opencode/*"]
