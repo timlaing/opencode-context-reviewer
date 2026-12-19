@@ -56,7 +56,19 @@ export class Guard {
         }
         return this.json(part) as typeof part;
       });
-      return Message.make({ ...(this.json(m) as Message), content });
+      // The AI SDK stores provider metadata in `native`; hooks see it as
+      // `providerMetadata`. Never forward native provider state.
+      const { native: nativeState, ...rest } = m as unknown as Record<string, unknown>;
+      const source = nativeState === undefined || nativeState === null
+        ? m : { ...rest, providerMetadata: (m as { providerMetadata?: unknown }).providerMetadata ?? nativeState };
+      const made = Message.make({ ...(this.json(source) as Message), content });
+      const madeRecord = made as unknown as Record<string, unknown>;
+      if (madeRecord.native !== undefined) {
+        const metadata = madeRecord.native;
+        delete madeRecord.native;
+        Object.defineProperty(made, 'providerMetadata', { value: metadata, enumerable: true, writable: true, configurable: true });
+      }
+      return made;
     });
   }
   private validate(messages: SessionRequest['messages']): void {
